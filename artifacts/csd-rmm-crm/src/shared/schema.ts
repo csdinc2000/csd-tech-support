@@ -640,6 +640,7 @@ export const crmJobs = pgTable("crm_jobs", {
   finalAmount: integer("final_amount"),
   technicianNotes: text("technician_notes"),
   assignedTo: text("assigned_to"),
+  assignedUserId: integer("assigned_user_id"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

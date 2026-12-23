@@ -1,4 +1,7 @@
 import { createContext, useContext, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import {
@@ -39,6 +42,8 @@ import {
   type ContactIndex,
 } from "./types";
 
+const EMPTY_IDS: ReadonlySet<number> = new Set<number>();
+
 function when(value: string | Date | null | undefined, pattern = "EEE, MMM d, yyyy 'at' h:mm a"): string {
   if (!value) return "—";
   return format(new Date(value), pattern);
@@ -50,12 +55,15 @@ function when(value: string | Date | null | undefined, pattern = "EEE, MMM d, yy
  * long-form issue text, footer actions) so technicians learn one layout.
  */
 export function BoardDetailDialog({
+  myJobIds = EMPTY_IDS,
   selection,
   contacts,
   onClose,
   can = () => true,
 }: {
   selection: BoardSelection | null;
+  /** Job ids assigned to the signed-in technician. */
+  myJobIds?: ReadonlySet<number>;
   contacts: ContactIndex;
   onClose: () => void;
   /** Resolved by the page so the dialog stays provider-free. */
@@ -66,7 +74,7 @@ export function BoardDetailDialog({
     <BoardAccessContext.Provider value={can}>
       <Dialog open={selection !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
         <DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="board-detail">
-          {selection?.kind === "job" && <JobDetail job={selection.item} contacts={contacts} />}
+          {selection?.kind === "job" && <JobDetail job={selection.item} contacts={contacts} myJobIds={myJobIds} />}
           {selection?.kind === "appointment" && <AppointmentDetail appointment={selection.item} contacts={contacts} />}
           {selection?.kind === "intake" && (
             <IntakeDetail intake={selection.item} onEmail={() => { setEmailIntake(selection.item); onClose(); }} />
@@ -193,8 +201,19 @@ function OpenRecord({ href, label }: { href: string; label: string }) {
 // Per-record bodies
 // ---------------------------------------------------------------------------
 
-function JobDetail({ job, contacts }: { job: BoardJob; contacts: ContactIndex }) {
+function JobDetail({ job, contacts, myJobIds }: { job: BoardJob; contacts: ContactIndex; myJobIds: ReadonlySet<number> }) {
   const contact = job.contactId != null ? contacts.get(job.contactId) : undefined;
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const mine = myJobIds.has(job.id);
+  const claim = useMutation({
+    mutationFn: () => apiRequest("POST", `/api/crm/jobs/${job.id}/claim`),
+    onSuccess: () => {
+      toast({ title: "Job claimed", description: `${job.jobNumber} is now assigned to you.` });
+      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/crm/jobs") });
+    },
+    onError: (error: Error) => toast({ title: "Could not claim job", description: error.message, variant: "destructive" }),
+  });
   const group = JOB_STATUS_GROUPS.find((g) => g.value === job.status);
   const address = contact ? [contact.address, contact.city, contact.state, contact.zipCode].filter(Boolean).join(", ") : "";
   return (
@@ -206,6 +225,11 @@ function JobDetail({ job, contacts }: { job: BoardJob; contacts: ContactIndex })
       status={<Pill tone={group?.tone ?? "bg-gray-100 text-gray-700"} className="text-xs">{group?.label ?? humanize(job.status)}</Pill>}
       actions={
         <>
+          {!mine && job.assignedUserId == null && (
+            <Button size="sm" onClick={() => claim.mutate()} disabled={claim.isPending} data-testid="claim-job">
+              {claim.isPending ? "Claiming…" : "Claim job"}
+            </Button>
+          )}
           <ContactLinks phone={contact?.mobilePhone || contact?.officePhone} email={contact?.email} contactId={contact?.id} />
           {job.clientId != null && <OpenRecord href={`/crm/customers/${job.clientId}`} label="Customer record" />}
           <OpenRecord href="/crm/jobs" label="Open in Jobs" />
@@ -216,7 +240,7 @@ function JobDetail({ job, contacts }: { job: BoardJob; contacts: ContactIndex })
         <Fact label="Service type" value={humanize(job.serviceType)} />
         <Fact label="Job type" value={humanize(job.jobType)} />
         <Fact label="Priority" value={<Pill tone={PRIORITY_TONE[job.priority ?? "normal"] ?? PRIORITY_TONE.normal}>{humanize(job.priority ?? "normal")}</Pill>} />
-        <Fact label="Assigned technician" value={job.assignedTo || "Unassigned"} />
+        <Fact label="Assigned technician" value={mine ? "You" : job.assignedUserId != null ? "Another technician" : job.assignedTo || "Unassigned"} />
         <Fact label="Scheduled" value={when(job.scheduledDateTime)} />
         <Fact label="Created" value={when(job.createdAt)} />
         <Fact label="Estimate" value={job.estimatedAmount ? formatCents(job.estimatedAmount) : "—"} />

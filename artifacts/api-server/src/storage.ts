@@ -1207,6 +1207,7 @@ export class MemStorage implements IStorage {
       jobType: insertJob.jobType ?? "drop_off",
       priority: insertJob.priority ?? "normal",
       status: insertJob.status ?? "open",
+      assignedUserId: insertJob.assignedUserId ?? null,
       description: insertJob.description ?? null,
       notes: insertJob.notes ?? null,
       scheduledDateTime: insertJob.scheduledDateTime ?? null,

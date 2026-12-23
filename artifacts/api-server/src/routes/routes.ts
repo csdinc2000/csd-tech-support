@@ -3070,6 +3070,37 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
   };
   app.put("/api/crm/jobs/:id", updateCrmJobHandler);
   app.patch("/api/crm/jobs/:id", updateCrmJobHandler);
+  // A technician takes an unassigned job. The claim is one conditional UPDATE,
+  // so two technicians tapping at the same moment cannot both win.
+  app.post("/api/crm/jobs/:id/claim", async (req, res) => {
+    try {
+      const me = req.dbUser?.id;
+      if (!me) {
+        res.status(401).json({ error: "Sign in required" });
+        return;
+      }
+      const id = parseInt(req.params.id);
+      const existing = await storage.getCrmJob(id);
+      const scope = await getStaffAssignmentScope(req);
+      if (!existing || !(await canSeeJob(scope, existing))) {
+        res.status(404).json({ error: "Job not found" });
+        return;
+      }
+      const { rows } = await pool.query(
+        `UPDATE crm_jobs SET assigned_user_id = $2, updated_at = NOW()
+         WHERE id = $1 AND (assigned_user_id IS NULL OR assigned_user_id = $2)
+         RETURNING id`,
+        [id, me],
+      );
+      if (!rows[0]) {
+        res.status(409).json({ error: "This job is already assigned to another technician" });
+        return;
+      }
+      res.json(await withJobAccount(await storage.getCrmJob(id)));
+    } catch (error) {
+      res.status(500).json({ error: "Failed to claim job" });
+    }
+  });
 
   // CRM Job stats
   app.get("/api/crm/jobs/stats/summary", async (req, res) => {

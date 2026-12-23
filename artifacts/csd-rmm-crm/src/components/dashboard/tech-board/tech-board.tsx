@@ -58,6 +58,9 @@ export function TechBoard({
 
   const jobsQuery = useQuery<BoardJob[]>({ queryKey: ["/api/crm/jobs"], ...LIVE_QUERY_OPTIONS });
   const contactsQuery = useQuery<CrmContact[]>({ queryKey: ["/api/crm/contacts"], ...LIVE_QUERY_OPTIONS });
+  const myJobsQuery = useQuery<BoardJob[]>({ queryKey: ["/api/crm/jobs?assignedTo=me"], ...LIVE_QUERY_OPTIONS });
+  const myJobs = myJobsQuery.data ?? [];
+  const myJobIds = useMemo<ReadonlySet<number>>(() => new Set(myJobs.map((job) => job.id)), [myJobs]);
 
   const windowStart = addDays(day, -SCHEDULE_WINDOW_DAYS);
   const windowEnd = addDays(day, SCHEDULE_WINDOW_DAYS + 1);
@@ -194,7 +197,7 @@ export function TechBoard({
         </div>
 
         <div className="grid flex-1 grid-cols-1 gap-4 lg:h-[calc(100vh-4rem-15rem)] lg:min-h-[32rem] lg:grid-cols-3">
-          <ActiveJobsColumn
+          <ActiveJobsColumn myJobs={myJobs}
             jobs={jobs}
             contacts={contacts}
             isLoading={jobsQuery.isLoading}
@@ -224,7 +227,7 @@ export function TechBoard({
         </div>
       </div>
 
-      <BoardDetailDialog selection={selection} contacts={contacts} can={can} onClose={() => setSelection(null)} />
+      <BoardDetailDialog myJobIds={myJobIds} selection={selection} contacts={contacts} can={can} onClose={() => setSelection(null)} />
     </PageShell>
   );
 }
