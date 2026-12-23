@@ -38,3 +38,11 @@ test("identity columns are ignored and bad values are rejected", () => {
 test("ready_pickup is an accepted status", () => {
   assert.deepEqual(crmJobUpdateFromBody({ status: "ready_pickup" }, { completedDateTime: null }), { status: "ready_pickup" });
 });
+
+test("assignedUserId accepts an account id or null and rejects text", () => {
+  const assigned = crmJobUpdateFromBody({ assignedUserId: 42 }, { completedDateTime: null });
+  assert.equal(assigned.assignedUserId, 42);
+  const cleared = crmJobUpdateFromBody({ assignedUserId: null }, { completedDateTime: null });
+  assert.equal(cleared.assignedUserId, null);
+  assert.throws(() => crmJobUpdateFromBody({ assignedUserId: "Dana" }, { completedDateTime: null }));
+});

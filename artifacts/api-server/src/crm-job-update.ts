@@ -10,7 +10,7 @@ export const CRM_JOB_STATUSES = [
 ] as const;
 
 const TEXT_FIELDS = ["serviceType", "jobType", "priority", "description", "notes", "technicianNotes", "assignedTo"] as const;
-const INTEGER_FIELDS = ["contactId", "leadId", "estimatedAmount", "finalAmount"] as const;
+const INTEGER_FIELDS = ["contactId", "leadId", "estimatedAmount", "finalAmount", "assignedUserId"] as const;
 const DATE_FIELDS = ["scheduledDateTime", "completedDateTime"] as const;
 
 function toDate(value: unknown, name: string): Date | null {

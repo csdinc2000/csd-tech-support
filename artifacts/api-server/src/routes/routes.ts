@@ -2966,6 +2966,10 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
         jobs = await storage.getCrmJobs();
       }
       jobs = await scopedJobs(req, jobs);
+      if (req.query.assignedTo === "me") {
+        const me = req.dbUser?.id;
+        jobs = jobs.filter((job: any) => me != null && job.assignedUserId === me);
+      }
       res.json(await Promise.all(jobs.map(withJobAccount)));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch jobs" });
@@ -3030,6 +3034,20 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
         }
         if (Number(req.body.contactId) !== existing.contactId && !canSeeClient(scope, destination.clientId)) {
           res.status(403).json({ error: "Customer assignment required" });
+          return;
+        }
+      }
+      if (req.body?.assignedUserId !== undefined) {
+        const nextAssignee = req.body.assignedUserId === null ? null : Number(req.body.assignedUserId);
+        if (nextAssignee !== null) {
+          if (!Number.isSafeInteger(nextAssignee) || !(await storage.getUser(nextAssignee))) {
+            res.status(400).json({ error: "Assignee not found" });
+            return;
+          }
+        }
+        // Technicians may only take a job for themselves; reassigning or clearing needs an administrator or dispatcher.
+        if (!scope.unrestricted && nextAssignee !== (req.dbUser?.id ?? null)) {
+          res.status(403).json({ error: "Only administrators and dispatchers can reassign jobs" });
           return;
         }
       }

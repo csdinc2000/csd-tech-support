@@ -10,6 +10,7 @@ import { applyBookingEngineMigration } from "../migrations/2026-07-04-booking-en
 import { applyBackupForwardNumberMigration } from "../migrations/2026-07-08-backup-forward-number";
 import { applyCrmPipelineMigration } from "../migrations/2026-07-16-crm-pipeline";
 import { applyIntakeIdempotencyMigration } from "../migrations/2026-07-17-intake-idempotency";
+import { applyCrmJobAssigneeMigration } from "../migrations/2026-12-23-crm-job-assignee";
 import { applyCustomerPhotosMigration } from "../migrations/2026-10-22-customer-photos";
 import { applyStaffAvatarsMigration } from "../migrations/2026-11-06-staff-avatars";
 import { applyStaffBusinessCardsMigration } from "../migrations/2026-11-06-staff-business-cards";
@@ -92,6 +93,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { name: "a2p-monitor-state", apply: applyA2pMonitorStateMigration },
   { name: "portal-ads", apply: applyPortalAdsMigration },
   { name: "staff-voice-preferences", apply: applyStaffVoicePreferencesMigration },
+  { name: "crm-job-assignee", apply: applyCrmJobAssigneeMigration },
 ];
 
 export type MigrationReport = { applied: string[]; failed: string[] };

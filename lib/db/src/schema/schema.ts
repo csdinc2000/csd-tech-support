@@ -682,7 +682,8 @@ export const crmJobs = pgTable("crm_jobs", {
   estimatedAmount: integer("estimated_amount"),
   finalAmount: integer("final_amount"),
   technicianNotes: text("technician_notes"),
-  assignedTo: text("assigned_to"),
+  assignedTo: text("assigned_to"), // legacy free-text name; use assignedUserId
+  assignedUserId: integer("assigned_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
