@@ -3079,10 +3079,17 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
         res.status(401).json({ error: "Sign in required" });
         return;
       }
+      const access = await getStaffAccess(req);
+      if (access.approvalStatus !== "approved") {
+        res.status(403).json({ error: "Only approved staff can claim jobs" });
+        return;
+      }
       const id = parseInt(req.params.id);
+      // Any approved staff member may claim an unassigned job, including walk-in
+      // jobs with no linked customer. The conditional UPDATE below is the only gate
+      // on ownership: it never overwrites someone else's claim.
       const existing = await storage.getCrmJob(id);
-      const scope = await getStaffAssignmentScope(req);
-      if (!existing || !(await canSeeJob(scope, existing))) {
+      if (!existing) {
         res.status(404).json({ error: "Job not found" });
         return;
       }
