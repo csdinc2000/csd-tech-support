@@ -269,7 +269,7 @@ export async function sendSms(
     const { createSmsMessage } = await import("./twilio-tracking-storage");
     await createSmsMessage({
       messageSid: msg.sid,
-      fromNumber: msg.from || from,
+      fromNumber: msg.from || from || "",
       toNumber: msg.to || targetNumber,
       body,
       direction: "outbound",

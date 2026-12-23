@@ -156,7 +156,7 @@ export function registerServiceContractRoutes(app: Express) {
   });
 
   app.get("/api/public/contracts/:token", signingLimiter, async (req, res) => {
-    const hash = tokenHash(req.params.token);
+    const hash = tokenHash(String(req.params.token));
     const fields = `id,title,status,contract_type AS "contractType",annual_value_cents AS "annualValueCents",monthly_payment_cents AS "monthlyPaymentCents",effective_date AS "effectiveDate",renewal_type AS "renewalType",response_time_sla AS "responseTimeSla",support_hours AS "supportHours",provider_name AS "providerName",provider_address AS "providerAddress",client_name AS "clientName",client_address AS "clientAddress",signer_name AS "signerName",signer_title AS "signerTitle",signer_email AS "signerEmail",terms,token_expires_at AS "tokenExpiresAt",signed_at AS "signedAt",signature_text AS "signatureText"`;
     const transitioned = await pool.query(
       `UPDATE service_contracts SET status='viewed',updated_at=NOW()

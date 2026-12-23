@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import express from "express";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -1563,7 +1563,7 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
       // Persist the notice before responding; the outbox worker delivers it later.
       await queueAutomationNotification(
         `automation-execution-${randomUUID()}`,
-        script,
+        { name: script.name, type: script.scriptType },
         allFailed ? "failure" : "success",
         results.map(r => `Device ${r.deviceId}: ${r.status}`).join("; "),
       );
@@ -2368,7 +2368,7 @@ export async function registerRoutes(app: Express, options: RouteRegistrationOpt
         res.status(404).json({ error: "Device not found" });
         return;
       }
-      const sessionUrl = await meshCentralService.createRemoteSession(localDevice.meshNodeId, sessionType);
+      const sessionUrl = await meshCentralService.createRemoteSession(localDevice.meshNodeId ?? String(deviceId), sessionType);
       if (sessionUrl) {
         res.json({ success: true, sessionUrl });
       } else {

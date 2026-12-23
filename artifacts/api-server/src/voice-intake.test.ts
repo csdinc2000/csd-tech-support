@@ -129,17 +129,17 @@ test("interpret route sanitizes model output and reports AI status", async () =>
     return model({ deviceType: "Laptop", deviceBrandModel: "Dell", operatingSystem: "Windows 99" });
   };
   await withServer({ interpreter, enabled: true }, async (base) => {
-    const status = await (await fetch(`${base}/api/portal/voice-intake/status`)).json();
+    const status = (await (await fetch(`${base}/api/portal/voice-intake/status`)).json()) as { aiEnabled: boolean };
     assert.equal(status.aiEnabled, true);
 
     const res = await post(`${base}/api/portal/voice-intake/interpret`, request());
     assert.equal(res.status, 200);
-    const body = await res.json();
+    const body = (await res.json()) as { updates: Record<string, string> };
     assert.deepEqual(body.updates, { deviceType: "Laptop", deviceBrandModel: "Dell" });
 
     // Card numbers are answered locally and never reach the interpreter.
     const card = await post(`${base}/api/portal/voice-intake/interpret`, request({ utterance: "4111 1111 1111 1111" }));
-    assert.equal((await card.json()).intent, "sensitive");
+    assert.equal(((await card.json()) as { intent: string }).intent, "sensitive");
     assert.equal(calls, 1);
 
     const invalid = await post(`${base}/api/portal/voice-intake/interpret`, { step: "x" });
@@ -149,7 +149,7 @@ test("interpret route sanitizes model output and reports AI status", async () =>
 
 test("interpret route degrades cleanly when AI is off or failing", async () => {
   await withServer({ enabled: false }, async (base) => {
-    assert.equal((await (await fetch(`${base}/api/portal/voice-intake/status`)).json()).aiEnabled, false);
+    assert.equal(((await (await fetch(`${base}/api/portal/voice-intake/status`)).json()) as { aiEnabled: boolean }).aiEnabled, false);
     assert.equal((await post(`${base}/api/portal/voice-intake/interpret`, request())).status, 503);
   });
   await withServer({ enabled: true, interpreter: async () => { throw new Error("boom"); } }, async (base) => {

@@ -269,6 +269,7 @@ test("database-backed dispatch commands enforce roster, assignment, consent, and
     const staff = {
       id: ids.recipients[3],
       name: "Security first",
+      role: "staff" as const,
       displayName: "Security first",
       phone: firstPhone,
       enabled: true,

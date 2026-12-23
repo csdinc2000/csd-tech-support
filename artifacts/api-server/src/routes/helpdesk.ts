@@ -88,7 +88,7 @@ export async function handleInboundHelpdeskEmail(input: {
     source: "email",
   } as any);
   const enriched = await enrichNewTicket(created);
-  return { kind: "new", ticketId: enriched.id, ticketNumber: enriched.ticketNumber };
+  return { kind: "new", ticketId: enriched.id, ticketNumber: enriched.ticketNumber ?? undefined };
 }
 
 /**

@@ -61,7 +61,7 @@ const as = (actor: string, path: string, init?: RequestInit) =>
   fetch(`${baseUrl}${path}`, { ...init, headers: { "content-type": "application/json", "x-test-actor": actor } });
 
 async function accessOf(userId: string): Promise<StaffAccess> {
-  return (await as(userId, "/test/staff-access")).json();
+  return (await (await as(userId, "/test/staff-access")).json()) as StaffAccess;
 }
 
 async function setSwitches(userId: string, role: "field_technician" | "accounting", capabilities: Record<string, boolean>) {
@@ -98,7 +98,7 @@ test("defaults: Inbox & SMS on, Calls & Tracking and Main Line Setup off", async
 test("switching tools on and off is saved, audited, and enforced", async () => {
   const on = await setSwitches(ids.tech, "field_technician", { smsInbox: false, callTracking: true, mainLineSetup: true });
   assert.equal(on.status, 200);
-  const body = await on.json();
+  const body = (await on.json()) as { capabilities: Record<string, boolean> };
   assert.deepEqual(
     [body.capabilities.smsInbox, body.capabilities.callTracking, body.capabilities.mainLineSetup],
     [false, true, true],

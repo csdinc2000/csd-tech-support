@@ -57,7 +57,7 @@ test("ring-in-app is off until the staff member turns it on; then a receive-only
 
   const res = await as(ids.tech, "POST", "/api/twilio/app-phone/token");
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = (await res.json()) as { identity: string; token: string };
   assert.equal(body.identity, ids.tech);
   const claims = JSON.parse(Buffer.from(String(body.token).split(".")[1], "base64url").toString("utf8"));
   assert.equal(claims.grants.identity, ids.tech);

@@ -153,7 +153,7 @@ export function sanitizeInterpretation(raw: ModelInterpretation, req: InterpretR
 
 /** Luhn-valid 13–19 digit runs (spaces/dashes allowed) look like card numbers. */
 export function containsCardNumber(text: string): boolean {
-  const runs = text.match(/(?:\d[ -]?){13,19}/g) ?? [];
+  const runs: string[] = text.match(/(?:\d[ -]?){13,19}/g) ?? [];
   return runs.some((run) => {
     const digits = run.replace(/\D/g, "");
     if (digits.length < 13 || digits.length > 19) return false;

@@ -43,7 +43,7 @@ test("production API middleware rejects signed-out Dispatch history before datab
     for (const path of ["/api/staff-dispatch/audit", "/api/staff-dispatch/client-messages"]) {
       const denied = await fetch(`${baseUrl}${path}`);
       assert.equal(denied.status, 401, `${path}: ${await denied.clone().text()}`);
-      assert.equal((await denied.json()).message, "Authentication required");
+      assert.equal(((await denied.json()) as { message: string }).message, "Authentication required");
       assert.equal(databaseReads, 0, `${path}: signed-out request must not reach database queries`);
     }
   } finally {
@@ -130,7 +130,7 @@ test("production API middleware keeps canonical and mixed-case Dispatch history 
       const readsBeforeStaffRequest = historyReads.length;
       const denied = await fetch(`${baseUrl}${path}`, { headers: { "x-test-actor": "staff" } });
       assert.equal(denied.status, 403, `${path}: ${await denied.clone().text()}`);
-      assert.equal((await denied.json()).message, "Owner approval required");
+      assert.equal(((await denied.json()) as { message: string }).message, "Owner approval required");
       assert.equal(historyReads.length, readsBeforeStaffRequest, `${path}: staff must not reach the history query`);
 
       const allowed = await fetch(`${baseUrl}${path}`, { headers: { "x-test-actor": "owner" } });
